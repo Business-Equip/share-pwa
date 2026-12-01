@@ -7,51 +7,80 @@ import { getProjects, createGiveIntent } from '@/lib/api';
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
 
+const DOT_COLOURS = ['#2d6a4f', '#e07a3a', '#c0392b', '#8e44ad', '#2980b9'];
+
 function StepChooseProject({ potTotal, onSelect, onClose }) {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading]   = useState(true);
+  const [projects, setProjects]   = useState([]);
+  const [selected, setSelected]   = useState(null);
+  const [loading, setLoading]     = useState(true);
 
   useEffect(() => {
     getProjects().then(setProjects).finally(() => setLoading(false));
   }, []);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between p-5 border-b border-gray-100">
-        <h2 className="text-lg font-bold">Choose a project</h2>
-        <button onClick={onClose} className="text-2xl text-gray-400 leading-none">×</button>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '24px 20px 12px' }}>
+        <div>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: '#1a1a1a' }}>Choose a cause</h2>
+          <p style={{ fontSize: 14, color: '#888', margin: '6px 0 0' }}>
+            Where would you like £{(potTotal / 100).toFixed(2)} to go?
+          </p>
+        </div>
+        <button onClick={onClose}
+          style={{ background: '#f3f4f6', border: 'none', borderRadius: '50%', width: 32, height: 32,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 18, color: '#555', flexShrink: 0 }}>
+          ×
+        </button>
       </div>
-      <div className="p-4 text-sm text-center" style={{ color: 'var(--muted)' }}>
-        You're giving <strong style={{ color: 'var(--green-dark)' }}>£{(potTotal / 100).toFixed(2)}</strong> from your pot
-      </div>
+
+      {/* Project list */}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-gray-400">Loading projects…</div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#aaa' }}>Loading…</div>
       ) : (
-        <div className="flex-1 overflow-y-auto px-4 pb-6 flex flex-col gap-3">
-          {projects.map((project) => {
-            const pct = project.goal_pence > 0 ? Math.min(100, Math.round((project.raised_pence / project.goal_pence) * 100)) : 0;
+        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {projects.map((project, i) => {
+            const pct = project.goal > 0 ? Math.min(100, Math.round((project.raised / project.goal) * 100)) : 0;
+            const dot = DOT_COLOURS[i % DOT_COLOURS.length];
+            const isSelected = selected?.id === project.id;
             return (
-              <button key={project.id} onClick={() => onSelect(project)}
-                className="text-left rounded-2xl p-4 shadow-sm active:scale-95 transition-transform"
-                style={{ background: '#fff', border: '1.5px solid #e5e7eb' }}>
-                <p className="font-semibold text-sm mb-1">{project.title}</p>
-                <p className="text-xs mb-3" style={{ color: 'var(--muted)' }}>{project.charity_name}</p>
-                <div className="h-1.5 rounded-full" style={{ background: '#e5e7eb' }}>
-                  <div className="h-1.5 rounded-full" style={{ width: `${pct}%`, background: 'var(--green-light)' }} />
+              <button key={project.id} onClick={() => setSelected(project)}
+                style={{ textAlign: 'left', background: isSelected ? '#f0f7f4' : '#f9fafb',
+                  border: isSelected ? '2px solid #2d6a4f' : '2px solid transparent',
+                  borderRadius: 16, padding: '16px', cursor: 'pointer', transition: 'all 0.15s' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: dot, flexShrink: 0, marginTop: 3 }} />
+                    <div>
+                      <p style={{ fontWeight: 700, fontSize: 15, margin: 0, color: '#1a1a1a' }}>{project.charity_name}</p>
+                      <p style={{ fontSize: 13, color: '#777', margin: '2px 0 0' }}>{project.title}</p>
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: '#555', flexShrink: 0, marginLeft: 8 }}>{pct}%</span>
                 </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
-                  £{(project.raised_pence / 100).toFixed(2)} raised of £{(project.goal_pence / 100).toFixed(2)} ({pct}%)
-                </p>
+                <div style={{ height: 4, background: '#e5e7eb', borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${pct}%`, background: dot, borderRadius: 4, transition: 'width 0.3s' }} />
+                </div>
               </button>
             );
           })}
         </div>
       )}
+
+      {/* Continue button */}
+      <div style={{ padding: '16px 20px 24px' }}>
+        <button onClick={() => selected && onSelect(selected)} disabled={!selected}
+          style={{ width: '100%', padding: '16px', borderRadius: 14, border: 'none', cursor: selected ? 'pointer' : 'default',
+            background: selected ? '#2d6a4f' : '#c8d8d1', color: '#fff', fontSize: 16, fontWeight: 600, transition: 'background 0.2s' }}>
+          Continue →
+        </button>
+      </div>
     </div>
   );
 }
 
-function PaymentForm({ potTotal, project, giftAid, onSuccess, onBack }) {
+function PaymentForm({ potTotal, project, giftAid, setGiftAid, onSuccess, onBack }) {
   const stripe   = useStripe();
   const elements = useElements();
   const [paying, setPaying] = useState(false);
@@ -77,45 +106,68 @@ function PaymentForm({ potTotal, project, giftAid, onSuccess, onBack }) {
   }
 
   return (
-    <form onSubmit={handlePay} className="flex flex-col h-full">
-      <div className="flex items-center gap-3 p-5 border-b border-gray-100">
-        <button type="button" onClick={onBack} className="text-gray-400 text-xl">←</button>
-        <h2 className="text-lg font-bold">Confirm & pay</h2>
+    <form onSubmit={handlePay} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {/* Header */}
+      <div style={{ padding: '24px 20px 4px' }}>
+        <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: '#1a1a1a' }}>Confirm giving</h2>
+        <p style={{ fontSize: 13, color: '#888', margin: 0 }}>{project.charity_name} · {project.title}</p>
       </div>
-      <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
-        <div className="rounded-2xl p-4" style={{ background: 'var(--green-dark)', color: '#fff' }}>
-          <p className="text-sm opacity-70 mb-1">{project.charity_name}</p>
-          <p className="font-semibold mb-3">{project.title}</p>
-          <div className="flex justify-between text-sm">
-            <span className="opacity-70">Your pot</span>
-            <span>£{(potTotal / 100).toFixed(2)}</span>
+
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* Summary card */}
+        <div style={{ background: '#f5f5f0', borderRadius: 16, padding: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, marginBottom: 8 }}>
+            <span style={{ color: '#555' }}>Your pot</span>
+            <span style={{ fontWeight: 600 }}>£{(potTotal / 100).toFixed(2)}</span>
           </div>
           {giftAid && (
-            <div className="flex justify-between text-sm mt-1">
-              <span className="opacity-70">Gift Aid (25%)</span>
-              <span>+£{(giftAidAmount / 100).toFixed(2)}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, marginBottom: 8 }}>
+              <span style={{ color: '#555' }}>🎁 Gift Aid (25%)</span>
+              <span style={{ color: '#2d6a4f', fontWeight: 600 }}>+£{(giftAidAmount / 100).toFixed(2)}</span>
             </div>
           )}
-          <div className="border-t border-white/20 mt-2 pt-2 flex justify-between font-bold">
+          <div style={{ borderTop: '1px solid #ddd', paddingTop: 10, display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 700 }}>
             <span>Total to charity</span>
             <span>£{(totalWithGA / 100).toFixed(2)}</span>
           </div>
         </div>
+
+        {/* Gift Aid checkbox */}
+        <div style={{ background: '#f0f7f4', border: '1.5px solid #b7d9c8', borderRadius: 14, padding: '14px 16px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <button type="button" onClick={() => setGiftAid(!giftAid)}
+            style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid #2d6a4f', background: giftAid ? '#2d6a4f' : '#fff',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer', marginTop: 2 }}>
+            {giftAid && <span style={{ color: '#fff', fontSize: 13, lineHeight: 1 }}>✓</span>}
+          </button>
+          <div>
+            <p style={{ fontSize: 13, fontWeight: 700, color: '#2d6a4f', margin: '0 0 2px' }}>Add Gift Aid — free 25% boost</p>
+            <p style={{ fontSize: 12, color: '#555', margin: 0 }}>I am a UK taxpayer and confirm this donation is eligible for Gift Aid.</p>
+          </div>
+        </div>
+
+        {/* Stripe Payment Element */}
         <PaymentElement />
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p style={{ fontSize: 13, color: '#dc2626' }}>{error}</p>}
       </div>
-      <div className="p-5 border-t border-gray-100">
+
+      {/* Buttons */}
+      <div style={{ padding: '12px 20px 24px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button type="submit" disabled={paying || !stripe}
-          className="w-full py-4 rounded-2xl font-semibold text-base transition-opacity"
-          style={{ background: 'var(--green-dark)', color: '#fff', opacity: paying ? 0.6 : 1 }}>
-          {paying ? 'Processing…' : `Give £${(potTotal / 100).toFixed(2)}`}
+          style={{ width: '100%', padding: '16px', borderRadius: 14, border: 'none', cursor: paying ? 'default' : 'pointer',
+            background: '#1a1a1a', color: '#fff', fontSize: 16, fontWeight: 600, opacity: paying ? 0.6 : 1 }}>
+          {paying ? 'Processing…' : `Pay £${(totalWithGA / 100).toFixed(2)}`}
+        </button>
+        <button type="button" onClick={onBack}
+          style={{ width: '100%', padding: '14px', borderRadius: 14, border: '1.5px solid #d1d5db', background: '#fff',
+            color: '#1a1a1a', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>
+          ← Change charity
         </button>
       </div>
     </form>
   );
 }
 
-function StepPay({ potTotal, project, giftAid, onSuccess, onBack }) {
+function StepPay({ potTotal, project, giftAid, setGiftAid, onSuccess, onBack }) {
   const [clientSecret, setClientSecret] = useState('');
   const [error, setError]               = useState('');
 
@@ -138,7 +190,7 @@ function StepPay({ potTotal, project, giftAid, onSuccess, onBack }) {
 
   return (
     <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: 'stripe', variables: { colorPrimary: '#2d6a4f' } } }}>
-      <PaymentForm potTotal={potTotal} project={project} giftAid={giftAid} onSuccess={onSuccess} onBack={onBack} />
+      <PaymentForm potTotal={potTotal} project={project} giftAid={giftAid} setGiftAid={setGiftAid} onSuccess={onSuccess} onBack={onBack} />
     </Elements>
   );
 }
@@ -163,31 +215,17 @@ export default function GiveModal({ pot, giftAidDeclared, onClose, onDone }) {
   const [step, setStep]       = useState('choose');
   const [project, setProject] = useState(null);
   const [giftAid, setGiftAid] = useState(giftAidDeclared);
-  const potTotal = pot?.total_pence ?? 0;
+  const potTotal = Math.round((pot?.pot_amount ?? 0) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end" style={{ background: 'rgba(0,0,0,0.5)' }}
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', padding: '20px' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full rounded-t-3xl flex flex-col safe-bottom" style={{ background: '#fff', height: '90vh' }}>
+      <div style={{ background: '#fff', borderRadius: 24, width: '100%', maxWidth: 420, maxHeight: '85vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {step === 'choose' && (
           <StepChooseProject potTotal={potTotal} onSelect={(p) => { setProject(p); setStep('pay'); }} onClose={onClose} />
         )}
         {step === 'pay' && project && (
-          <>
-            <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-3" style={{ borderBottom: '1px solid #f3f4f6' }}>
-              <div>
-                <p className="text-sm font-medium">Gift Aid</p>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>Boost your gift by 25% at no cost (UK taxpayers only)</p>
-              </div>
-              <button type="button" onClick={() => setGiftAid(!giftAid)}
-                className="relative w-11 h-6 rounded-full transition-colors flex-shrink-0"
-                style={{ background: giftAid ? 'var(--green-mid)' : '#d1d5db' }}>
-                <span className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"
-                  style={{ transform: giftAid ? 'translateX(20px)' : 'translateX(0)' }} />
-              </button>
-            </div>
-            <StepPay potTotal={potTotal} project={project} giftAid={giftAid} onSuccess={() => setStep('success')} onBack={() => setStep('choose')} />
-          </>
+          <StepPay potTotal={potTotal} project={project} giftAid={giftAid} setGiftAid={setGiftAid} onSuccess={() => setStep('success')} onBack={() => setStep('choose')} />
         )}
         {step === 'success' && project && (
           <StepSuccess project={project} potTotal={potTotal} onClose={() => { onDone?.(); onClose(); }} />

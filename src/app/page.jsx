@@ -1,5 +1,4 @@
 'use client';
-
 import { useState, useEffect, useCallback } from 'react';
 import PotCard from '@/components/PotCard';
 import SkipGrid from '@/components/SkipGrid';
@@ -15,7 +14,7 @@ export default function HomePage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [authed, setAuthed]       = useState(false);
 
-  // Redirect to login if no JWT is present.
+  // Redirect unauthenticated users to login.
   useEffect(() => {
     if (!getToken()) {
       window.location.replace('/login');
@@ -58,27 +57,59 @@ export default function HomePage() {
     setModalOpen(false);
   }
 
-  // Don't flash the home UI while redirecting unauthenticated users.
+  // Don't flash home UI while redirecting unauthenticated users.
   if (!authed) return null;
 
   return (
-    <main className="min-h-screen flex flex-col" style={{ background: 'var(--cream)', color: 'var(--text)' }}>
-      <header className="px-5 pt-safe pt-4 pb-3 flex items-center justify-between" style={{ background: 'var(--green-dark)' }}>
-        <span className="text-white font-bold text-xl tracking-tight">Share</span>
-        <span className="text-white/60 text-sm">This week</span>
-      </header>
+    <div style={{ background: '#f5f4f0', minHeight: '100vh', maxWidth: '420px', margin: '0 auto', paddingBottom: '80px' }}>
 
-      <div className="px-4 pt-4">
+      {/* Header */}
+      <div style={{ padding: '56px 24px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: '26px', color: '#2d6a4f', letterSpacing: '-0.5px', fontWeight: 400 }}>share</span>
+        <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#d8f3dc', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2d6a4f', fontWeight: 700, fontSize: '14px' }}>
+          JD
+        </div>
+      </div>
+
+      {/* Pot card */}
+      <div style={{ padding: '0 16px 24px' }}>
         <PotCard pot={pot} onGive={() => setModalOpen(true)} />
       </div>
 
-      <div className="px-4 pt-5">
-        <p className="text-sm font-semibold mb-3" style={{ color: 'var(--muted)' }}>What are you skipping?</p>
+      {/* Skip grid */}
+      <div style={{ padding: '0 16px 8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+          <span style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1a1a18' }}>Log a skip</span>
+        </div>
         <SkipGrid presets={presets} onSkip={handleSkip} loading={skipping} />
       </div>
 
-      <div className="px-4 pt-6 pb-10 flex-1">
+      {/* Recent skips */}
+      <div style={{ padding: '16px 16px 0' }}>
+        <div style={{ marginBottom: '12px' }}>
+          <span style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1a1a18' }}>Recent skips</span>
+        </div>
         <RecentSkips key={refreshKey} skips={pot?.skips ?? []} />
+      </div>
+
+      {/* Bottom nav */}
+      <div style={{
+        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: '420px',
+        background: '#fff', borderTop: '1px solid #e0deda',
+        display: 'flex', padding: '10px 0 24px',
+      }}>
+        {[
+          { icon: '🏠', label: 'HOME', active: true },
+          { icon: '🌱', label: 'CAUSES' },
+          { icon: '📊', label: 'IMPACT' },
+          { icon: '👤', label: 'PROFILE' },
+        ].map(({ icon, label, active }) => (
+          <div key={label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+            <span style={{ fontSize: '22px' }}>{icon}</span>
+            <span style={{ fontSize: '10px', fontWeight: 600, color: active ? '#2d6a4f' : '#6b6a65', letterSpacing: '0.05em' }}>{label}</span>
+          </div>
+        ))}
       </div>
 
       {modalOpen && (
@@ -89,6 +120,6 @@ export default function HomePage() {
           onDone={handleDone}
         />
       )}
-    </main>
+    </div>
   );
 }
