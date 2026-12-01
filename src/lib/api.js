@@ -56,7 +56,9 @@ async function apiFetch(path, options = {}) {
  * @param {string} email
  */
 export async function requestMagicLink(email) {
-  return apiFetch('/auth/request-link', {
+  // /auth/register creates the user if needed, then sends the magic link.
+  // /auth/request-link only works for existing users (silent no-op otherwise).
+  return apiFetch('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
