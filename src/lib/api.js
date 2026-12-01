@@ -35,8 +35,11 @@ async function apiFetch(path, options = {}) {
   });
 
   if (res.status === 401) {
-    // JWT expired or invalid — clear it so the guard redirects to login.
+    // JWT expired or invalid — clear it and redirect to login.
     clearToken();
+    if (typeof window !== 'undefined') {
+      window.location.replace('/login');
+    }
   }
 
   if (!res.ok) {
