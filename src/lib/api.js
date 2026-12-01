@@ -70,10 +70,8 @@ export async function requestMagicLink(email) {
  * @param {string} token
  */
 export async function verifyMagicLink(token) {
-  const data = await apiFetch('/auth/verify', {
-    method: 'POST',
-    body: JSON.stringify({ token }),
-  });
+  // WP endpoint is GET /auth/verify?token=xxx (not POST)
+  const data = await apiFetch(`/auth/verify?token=${encodeURIComponent(token)}`);
   if (data.token) setToken(data.token);
   return data;
 }
