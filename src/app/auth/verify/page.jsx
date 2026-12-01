@@ -7,7 +7,7 @@ import { verifyMagicLink } from '@/lib/api';
 function VerifyContent() {
   const router       = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState('verifying'); // 'verifying' | 'error'
+  const [status,  setStatus]  = useState('verifying'); // 'verifying' | 'error'
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -21,7 +21,6 @@ function VerifyContent() {
 
     verifyMagicLink(token)
       .then(() => {
-        // JWT is now stored by verifyMagicLink → redirect home.
         router.replace('/');
       })
       .catch((err) => {
@@ -34,59 +33,77 @@ function VerifyContent() {
       });
   }, [router, searchParams]);
 
+  const centered = {
+    background: '#f5f4f0',
+    minHeight: '100vh',
+    maxWidth: '420px',
+    margin: '0 auto',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '0 24px',
+    textAlign: 'center',
+  };
+
   if (status === 'verifying') {
     return (
-      <main
-        className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
-        style={{ background: 'var(--cream)', color: 'var(--text)' }}
-      >
-        <div className="text-5xl mb-6 animate-pulse">🔑</div>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          Signing you in…
-        </p>
-      </main>
+      <div style={centered}>
+        <div style={{ fontSize: '52px', marginBottom: '24px', animation: 'pulse 1.5s infinite' }}>🔑</div>
+        <p style={{ fontSize: '14px', color: '#6b7280' }}>Signing you in…</p>
+      </div>
     );
   }
 
-  // Error state
   return (
-    <main
-      className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
-      style={{ background: 'var(--cream)', color: 'var(--text)' }}
-    >
-      <div className="text-5xl mb-6">⚠️</div>
-      <h1 className="text-xl font-bold mb-3" style={{ color: 'var(--green-dark)' }}>
+    <div style={centered}>
+      <div style={{ fontSize: '52px', marginBottom: '24px' }}>⚠️</div>
+      <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#1b4332', margin: '0 0 12px' }}>
         Sign-in failed
       </h1>
-      <p className="text-sm max-w-xs mb-6" style={{ color: 'var(--muted)' }}>
+      <p style={{ fontSize: '14px', color: '#6b7280', maxWidth: '280px', lineHeight: 1.6, margin: '0 0 24px' }}>
         {message}
       </p>
       <a
         href="/login"
-        className="rounded-xl px-6 py-3 font-semibold text-white"
-        style={{ background: 'var(--green-dark)' }}
+        style={{
+          display: 'inline-block',
+          background: '#1b4332',
+          color: '#fff',
+          textDecoration: 'none',
+          padding: '14px 28px',
+          borderRadius: '12px',
+          fontWeight: 700,
+          fontSize: '15px',
+        }}
       >
         Back to sign in
       </a>
-    </main>
+    </div>
   );
 }
 
+const spinnerStyle = (
+  <div style={{
+    background: '#f5f4f0',
+    minHeight: '100vh',
+    maxWidth: '420px',
+    margin: '0 auto',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '0 24px',
+    textAlign: 'center',
+  }}>
+    <div style={{ fontSize: '52px', marginBottom: '24px' }}>🔑</div>
+    <p style={{ fontSize: '14px', color: '#6b7280' }}>Signing you in…</p>
+  </div>
+);
+
 export default function VerifyPage() {
   return (
-    <Suspense
-      fallback={
-        <main
-          className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
-          style={{ background: 'var(--cream)', color: 'var(--text)' }}
-        >
-          <div className="text-5xl mb-6 animate-pulse">🔑</div>
-          <p className="text-sm" style={{ color: 'var(--muted)' }}>
-            Signing you in…
-          </p>
-        </main>
-      }
-    >
+    <Suspense fallback={spinnerStyle}>
       <VerifyContent />
     </Suspense>
   );

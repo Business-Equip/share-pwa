@@ -25,67 +25,88 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className="min-h-screen flex flex-col items-center justify-center px-6"
-      style={{ background: 'var(--cream)', color: 'var(--text)' }}
-    >
-      {/* Logo / wordmark */}
-      <div className="mb-8 text-center">
-        <span
-          className="font-bold text-4xl tracking-tight"
-          style={{ color: 'var(--green-dark)' }}
-        >
-          Share
+    <div style={{
+      background: '#f5f4f0',
+      minHeight: '100vh',
+      maxWidth: '420px',
+      margin: '0 auto',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '0 24px',
+    }}>
+      {/* Logo */}
+      <div style={{ marginBottom: '40px', textAlign: 'center' }}>
+        <span style={{
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          fontSize: '40px',
+          color: '#2d6a4f',
+          letterSpacing: '-0.5px',
+          fontWeight: 400,
+          display: 'block',
+        }}>
+          share
         </span>
-        <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+        <p style={{ marginTop: '8px', fontSize: '14px', color: '#6b7280' }}>
           Give a little, change a lot.
         </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm flex flex-col gap-4"
-      >
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>
+      <form onSubmit={handleSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#6b7280' }}>
             Email address
-          </span>
+          </label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoFocus
             placeholder="you@example.com"
-            className="rounded-xl px-4 py-3 text-base outline-none"
             style={{
               background: '#fff',
               border: '1.5px solid #e5e7eb',
-              color: 'var(--text)',
+              borderRadius: '12px',
+              padding: '14px 16px',
+              fontSize: '16px',
+              color: '#1a1a1a',
+              outline: 'none',
+              width: '100%',
+              boxSizing: 'border-box',
             }}
           />
-        </label>
+        </div>
 
         {error && (
-          <p className="text-sm text-red-600 text-center">{error}</p>
+          <p style={{ fontSize: '13px', color: '#dc2626', textAlign: 'center', margin: 0 }}>{error}</p>
         )}
 
         <button
           type="submit"
           disabled={loading || !email.trim()}
-          className="rounded-xl py-3 font-semibold text-white transition-opacity active:scale-95"
           style={{
-            background: 'var(--green-dark)',
+            background: '#1b4332',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '12px',
+            padding: '15px',
+            fontSize: '15px',
+            fontWeight: 700,
+            cursor: loading || !email.trim() ? 'not-allowed' : 'pointer',
             opacity: loading || !email.trim() ? 0.6 : 1,
+            transition: 'opacity 0.15s',
           }}
         >
           {loading ? 'Sending…' : 'Send magic link'}
         </button>
       </form>
 
-      <p className="mt-8 text-xs text-center" style={{ color: 'var(--muted)' }}>
+      <p style={{ marginTop: '32px', fontSize: '12px', color: '#6b7280', textAlign: 'center' }}>
         We&rsquo;ll email you a one-time sign-in link — no password needed.
       </p>
-    </main>
+    </div>
   );
 }
