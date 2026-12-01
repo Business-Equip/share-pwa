@@ -4,7 +4,7 @@ import PotCard from '@/components/PotCard';
 import SkipGrid from '@/components/SkipGrid';
 import RecentSkips from '@/components/RecentSkips';
 import GiveModal from '@/components/GiveModal';
-import { getPot, logSkip, getSkipPresets } from '@/lib/api';
+import { getPot, logSkip, getSkipPresets, getToken } from '@/lib/api';
 
 export default function HomePage() {
   const [pot, setPot]             = useState(null);
@@ -12,6 +12,16 @@ export default function HomePage() {
   const [skipping, setSkipping]   = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [authed, setAuthed]       = useState(false);
+
+  // Redirect to login if no JWT present.
+  useEffect(() => {
+    if (!getToken()) {
+      window.location.replace('/login');
+    } else {
+      setAuthed(true);
+    }
+  }, []);
 
   const fetchPot = useCallback(async () => {
     try {
@@ -23,9 +33,10 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (!authed) return;
     fetchPot();
     getSkipPresets().then(setPresets).catch(console.error);
-  }, [fetchPot]);
+  }, [authed, fetchPot]);
 
   async function handleSkip(preset) {
     setSkipping(true);
