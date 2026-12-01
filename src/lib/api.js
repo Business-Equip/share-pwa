@@ -1,17 +1,86 @@
+// ── Token storage ──────────────────────────────────────────────────────────────
+
+const TOKEN_KEY = 'share_jwt';
+
+export function getToken() {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+// ── Core fetch ─────────────────────────────────────────────────────────────────
+
 const BASE = process.env.NEXT_PUBLIC_WP_API;
 
 async function apiFetch(path, options = {}) {
+  const token = getToken();
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
   const res = await fetch(`${BASE}${path}`, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     ...options,
+    // Caller-supplied headers win, but always keep Authorization if we have a token.
+    ...(options.headers
+      ? { headers: { ...headers, ...options.headers } }
+      : {}),
   });
+
+  if (res.status === 401) {
+    // JWT expired or invalid — clear it so the guard redirects to login.
+    clearToken();
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || `API error ${res.status}`);
   }
   return res.json();
 }
+
+// ── Auth ───────────────────────────────────────────────────────────────────────
+
+/**
+ * Request a magic-link email.
+ * @param {string} email
+ */
+export async function requestMagicLink(email) {
+  return apiFetch('/auth/request-link', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+/**
+ * Exchange a one-time token from the magic-link URL for a JWT.
+ * Automatically stores the JWT in localStorage.
+ * @param {string} token
+ */
+export async function verifyMagicLink(token) {
+  const data = await apiFetch('/auth/verify', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
+  if (data.token) setToken(data.token);
+  return data;
+}
+
+/**
+ * Fetch the currently authenticated donor's profile.
+ */
+export async function getMe() {
+  return apiFetch('/auth/me');
+}
+
+// ── Projects ───────────────────────────────────────────────────────────────────
 
 export async function getProjects({ page = 1, charityId } = {}) {
   const params = new URLSearchParams({ page });
@@ -23,9 +92,22 @@ export async function getProject(id) {
   return apiFetch(`/projects/${id}`);
 }
 
+// ── Skip presets ───────────────────────────────────────────────────────────────
+
+/**
+ * Returns presets with `label` (string) and `amount_pence` (integer),
+ * normalised from the API's `name` and `amount` (£ float) fields.
+ */
 export async function getSkipPresets() {
-  return apiFetch('/skip-presets');
+  const presets = await apiFetch('/skip-presets');
+  return presets.map((p) => ({
+    ...p,
+    label:        p.label        ?? p.name,
+    amount_pence: p.amount_pence ?? Math.round((p.amount ?? 0) * 100),
+  }));
 }
+
+// ── Donor ──────────────────────────────────────────────────────────────────────
 
 export async function getPot() {
   return apiFetch('/donor/pot');
