@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { verifyMagicLink } from '@/lib/api';
 
-export default function VerifyPage() {
+function VerifyContent() {
   const router       = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState('verifying'); // 'verifying' | 'error'
@@ -69,5 +69,25 @@ export default function VerifyPage() {
         Back to sign in
       </a>
     </main>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense
+      fallback={
+        <main
+          className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
+          style={{ background: 'var(--cream)', color: 'var(--text)' }}
+        >
+          <div className="text-5xl mb-6 animate-pulse">🔑</div>
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            Signing you in…
+          </p>
+        </main>
+      }
+    >
+      <VerifyContent />
+    </Suspense>
   );
 }
